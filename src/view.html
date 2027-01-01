@@ -371,6 +371,29 @@
         ><output id="wallCount"></output>
         <div id="wallList"></div>
         <button id="addTraces" disabled>Add cut + traces</button>
+        <p>
+          <button id="analytic" class="primary">Analytical trace map</button>
+        </p>
+        <small
+          >All neutral compatible axes, without an index limit. Azimuth from
+          projected +X (+Y for an X cut), about the cut normal.</small
+        >
+        <div id="analysisMap" hidden>
+          <output id="axisCount"></output>
+          <svg
+            id="plot"
+            viewBox="-115 -115 230 230"
+            width="100%"
+            aria-label="Cut trace axes"
+            role="img"
+          ></svg>
+          <label
+            >Azimuth
+            <select id="azimuth"></select
+          ></label>
+          <div id="axisPairs"></div>
+          <button id="axisCsv">Export trace CSV</button>
+        </div>
       </details>
       <output id="domainCount"></output>
       <div id="domainTable">

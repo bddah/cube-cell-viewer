@@ -342,6 +342,99 @@ $("svg").onclick = () =>
   );
 
 import { jump, compatible, findWalls } from "./walls.js";
+import { traceMap } from "./analytic.js";
+function showMap(phase, cut, D, S) {
+  const { axes, walls, equal } = traceMap(
+    domainPairs(phase, cut, 1),
+    cut,
+    D,
+    S,
+  );
+  $("analysisMap").hidden = false;
+  $("axisCount").value =
+    `${walls.length} walls · ${axes.length} axes · ${equal} equal-strain pairs excluded`;
+  const plot = $("plot"),
+    select = $("azimuth");
+  select.replaceChildren(
+    ...axes.map((axis, i) => new Option(axis.angle.toFixed(5) + "°", i)),
+  );
+  $("axisCsv").disabled = select.disabled = !axes.length;
+  const lines = [
+    "phase,D,S,cut_h,cut_k,cut_l,azimuth_deg,nx,ny,nz,Ax,Ay,Az,Bx,By,Bz,switch_deg",
+  ];
+  for (const axis of axes)
+    for (const { n, pairs } of axis.walls)
+      for (const { a, b, angle } of pairs)
+        lines.push(
+          [
+            phase,
+            D,
+            S,
+            ...cut,
+            axis.angle,
+            ...n.toArray(),
+            ...a,
+            ...b,
+            angle,
+          ].join(","),
+        );
+  $("axisCsv").onclick = () =>
+    download(
+      new Blob([lines.join("\r\n")], { type: "text/csv" }),
+      "traces.csv",
+    );
+  function draw() {
+    plot.replaceChildren();
+    $("axisPairs").replaceChildren();
+    function mark(tag, attrs) {
+      const node = document.createElementNS(plot.namespaceURI, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      plot.append(node);
+      return node;
+    }
+    mark("circle", { r: 96, fill: "#f6f9fb", stroke: "#9baebb" });
+    mark("text", { x: 98, y: 3, "font-size": 9 }).textContent = "0°";
+    mark("text", { x: -8, y: -100, "font-size": 9 }).textContent = "90°";
+    axes.forEach(({ angle, walls }, i) => {
+      const active = i === select.selectedIndex;
+      const line = mark("line", {
+        x1: -96,
+        x2: 96,
+        y1: 0,
+        y2: 0,
+        transform: `rotate(${-angle})`,
+        stroke: active ? "#ba3325" : "#08716c",
+        "stroke-width": active ? 3 : 1.5,
+        cursor: "pointer",
+      });
+      line.onclick = () => {
+        select.selectedIndex = i;
+        draw();
+      };
+      if (!active) return;
+      for (const { n, pairs } of walls) {
+        $("axisPairs").append(
+          element(
+            "strong",
+            `n̂ = (${n
+              .toArray()
+              .map((x) => +x.toFixed(5))
+              .join(", ")})`,
+          ),
+        );
+        for (const pair of pairs)
+          $("axisPairs").append(
+            element(
+              "div",
+              `${format(pair.a)} → ${format(pair.b)} · ${+pair.angle.toFixed(2)}°`,
+            ),
+          );
+      }
+    });
+  }
+  select.onchange = draw;
+  draw();
+}
 function analyze() {
   const D = $("diag").valueAsNumber,
     S = $("shear").valueAsNumber;
@@ -352,6 +445,16 @@ function analyze() {
   $("wallList").replaceChildren();
   $("wallCount").value = "";
   $("addTraces").disabled = true;
+  $("analysisMap").hidden = true;
+  $("analytic").disabled = !strainOK;
+  $("analytic").onclick = () => {
+    const cut = parse($("cut").value, true);
+    if (!cut) {
+      $("wallCount").value = "Enter a valid cut.";
+      return;
+    }
+    showMap(phase, cut, D, S);
+  };
   $("searchWalls").disabled = !strainOK;
   $("searchWalls").onclick = () => {
     const cut = parse($("cut").value, true),
