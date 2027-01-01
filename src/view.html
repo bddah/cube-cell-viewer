@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cube Cell Viewer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      height: 100dvh;
+      display: grid;
+      grid-template: auto 1fr / 348px 1fr;
+      font:
+        14px/1.45 system-ui,
+        sans-serif;
+      color: #203449;
+      accent-color: #086864;
+    }
+    header,
+    nav,
+    .row,
+    label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    header {
+      grid-column: 1/-1;
+      padding: 12px 18px;
+      background: #152d40;
+      color: white;
+    }
+    strong {
+      font-size: 17px;
+      margin-right: auto;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    header button {
+      background: #254258;
+      border-color: #486074;
+      color: white;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #bdcbd4;
+      border-radius: 6px;
+      min-width: 0;
+      padding: 6px 9px;
+    }
+    button,
+    select,
+    input[type="color"],
+    input[type="checkbox"],
+    summary {
+      cursor: pointer;
+    }
+    button:enabled:hover {
+      background: #e2f2ef;
+      color: #114b49;
+      border-color: #579890;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    button:active {
+      scale: 0.96;
+    }
+    .primary {
+      background: #08716c;
+      color: white;
+      border-color: #08716c;
+    }
+    input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+    }
+    input[type="color"] {
+      height: 35px;
+      padding: 3px;
+    }
+    input[type="range"] {
+      padding: 0;
+    }
+    input:not([type="checkbox"]),
+    select,
+    .grow {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    aside {
+      overflow: auto;
+      background: #f6f9fb;
+      border-right: 1px solid #d5dfe6;
+    }
+    details,
+    form,
+    section {
+      padding: 15px 17px;
+      border-bottom: 1px solid #d5dfe6;
+    }
+    form {
+      background: white;
+    }
+    summary,
+    h2 {
+      font-size: 15px;
+      font-weight: 650;
+      margin: 0;
+    }
+    label,
+    .row,
+    form > button,
+    output {
+      margin-top: 10px;
+    }
+    small,
+    footer {
+      color: #506478;
+    }
+    small,
+    output {
+      display: block;
+    }
+    small {
+      margin-top: 5px;
+    }
+    output {
+      color: #006961;
+      font-weight: 600;
+    }
+    #error {
+      color: #ad2929;
+    }
+    #error:empty {
+      display: none;
+    }
+    .entry {
+      flex-wrap: nowrap;
+    }
+    .entry button {
+      padding: 4px 7px;
+      font-size: 13px;
+    }
+    .indices {
+      font-variant-numeric: tabular-nums;
+    }
+    .overbar {
+      display: inline-block;
+      position: relative;
+      white-space: nowrap;
+      margin-inline: 0.045em;
+    }
+    .overbar::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(50% + 0.49em);
+      border-top: 1px solid currentColor;
+    }
+    #wallList {
+      max-height: 200px;
+      overflow: auto;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid #0002;
+      flex-shrink: 0;
+    }
+    main {
+      min-height: 0;
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    nav,
+    footer {
+      justify-content: center;
+      padding: 10px;
+      text-align: center;
+    }
+    #scene {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+    }
+    footer {
+      font-size: 13px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #projection {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+    }
+    #stereoTools select {
+      flex: 0 1 auto;
+    }
+    #domains {
+      background: #fff;
+    }
+    #domainTable {
+      max-height: 230px;
+      overflow: auto;
+      margin-top: 8px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    th,
+    td {
+      padding: 4px;
+      text-align: left;
+      border-bottom: 1px solid #d5dfe6;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f6f9fb;
+    }
+    #domainResult {
+      overflow-wrap: anywhere;
+    }
+    #domainTable button {
+      padding: 4px;
+      font-size: 12px;
+    }
+    tr.selected {
+      background: #dff3ef;
+    }
+    dialog {
+      border: none;
+      border-radius: 12px;
+      width: min(380px, 95vw);
+      padding: 0;
+    }
+    dialog::backdrop {
+      background: #112e4255;
+    }
+    @media (max-width: 740px) {
+      body {
+        grid-template: auto minmax(0, 45dvh) minmax(0, 1fr) / 100%;
+      }
+      main {
+        grid-row: 2;
+      }
+      header {
+        padding: 7px;
+      }
+      strong {
+        font-size: 14px;
+      }
+      nav,
+      button {
+        padding: 5px;
+      }
+      footer {
+        display: none;
+      }
+      aside {
+        border-top: 1px solid #d5dfe6;
+      }
+    }
+  </style>
+  <header>
+    <strong
+      ><svg
+        width="26"
+        height="28"
+        viewBox="0 0 26 28"
+        fill="none"
+        stroke="#7fe1cb"
+        stroke-width="1.7"
+      >
+        <path d="M13 2 24 8V20L13 26 2 20V8ZM2 8l11 6 11-6M13 14v12" /></svg
+      >Cube Cell Viewer</strong
+    >
+    <button id="toggleStereo" aria-pressed="false">Stereogram</button>
+    <button id="undo">Undo</button><button id="redo">Redo</button
+    ><button id="open">Open</button
+    ><input id="file" hidden type="file" accept=".json" /><button id="save">
+      Save JSON</button
+    ><button id="png" class="primary">Export PNG</button>
+  </header>
+  <aside>
+    <section>
+      <h2>Cell axes</h2>
+      <div id="axes" class="row"></div>
+      <label
+        >Vector length
+        <select id="mode">
+          <option value="original">Original</option>
+          <option value="unit">Unit</option>
+          <option value="fit">Fit to cell</option>
+        </select></label
+      >
+    </section>
+    <section>
+      <label
+        ><input id="bars" type="checkbox" />Overline negative indices</label
+      >
+    </section>
+    <details id="domains">
+      <summary>Domain analysis</summary>
+      <label
+        >Phase
+        <select id="phase">
+          <option value="100">Tetragonal ⟨100⟩</option>
+          <option value="110" selected>Orthorhombic ⟨110⟩</option>
+          <option value="111">Rhombohedral ⟨111⟩</option>
+        </select></label
+      >
+      <label>Wall normal <input id="normal" value="(111)" /></label>
+      <label
+        >Pₛ (C/m²) <input id="ps" type="number" min="0" step="any" value="1"
+      /></label>
+      <small
+        >Equal magnitudes · normal points from A to B. σᵦ = (Pₐ − Pᵦ) · n̂.
+        Small-strain model below.</small
+      >
+      <label
+        ><input id="neutralOnly" type="checkbox" />Neutral pairs only</label
+      >
+      <label
+        ><input id="mechanical" type="checkbox" />Mechanically compatible
+        only</label
+      >
+      <details>
+        <summary>Strain model &amp; cut traces</summary>
+        <small
+          >Illustrative relative strains, not material data. For variant v: εᵢᵢ
+          = D vᵢ², εᵢⱼ = S vᵢvⱼ (i ≠ j).</small
+        >
+        <label>D <input id="diag" type="number" step="any" value="1" /></label
+        ><label
+          >S <input id="shear" type="number" step="any" value="1"
+        /></label>
+        <label>Crystal cut <input id="cut" value="(111)" /></label
+        ><label
+          >Max |index|
+          <input id="bound" type="number" min="1" max="10" value="4"
+        /></label>
+        <small
+          >Search all pairs for neutral, compatible walls. Equal-strain pairs
+          are counted separately.</small
+        >
+        <button id="searchWalls">Find walls</button
+        ><output id="wallCount"></output>
+        <div id="wallList"></div>
+        <button id="addTraces" disabled>Add cut + traces</button>
+      </details>
+      <output id="domainCount"></output>
+      <div id="domainTable">
+        <table>
+          <thead>
+            <tr>
+              <th>A → B</th>
+              <th>Angle</th>
+              <th>σᵦ (C/m²)</th>
+            </tr>
+          </thead>
+          <tbody id="domainRows"></tbody>
+        </table>
+      </div>
+      <output id="domainResult" aria-live="polite"></output>
+      <div class="row">
+        <button id="addPair" class="primary">Add pair + wall</button
+        ><button id="csv">Export CSV</button>
+      </div>
+    </details>
+    <form id="editor">
+      <div class="row">
+        <select id="type" aria-label="Object type">
+          <option value="vectors">Vector [uvw]</option>
+          <option value="planes">Plane (hkl)</option></select
+        ><input id="color" type="color" value="#1658bf" aria-label="Color" />
+      </div>
+      <label
+        >Indices
+        <input
+          id="indices"
+          required
+          placeholder="[111]"
+          autocomplete="off" /></label
+      ><small>Use commas for larger indices: 10, 1, −2</small>
+      <label id="familyRow"
+        ><input type="checkbox" id="family" />Generate cubic family ⟨uvw⟩ or
+        {hkl}</label
+      >
+      <div id="vectorFields">
+        <label
+          >Label <input id="label" maxlength="128" placeholder="Optional"
+        /></label>
+      </div>
+      <div id="planeFields" hidden>
+        <label
+          >Offset n
+          <input id="offset" type="number" step="any" value="0" required
+        /></label>
+        <small>hx + ky + lz = n · Cube coordinates −1 to 1</small>
+        <label
+          >Opacity
+          <input
+            id="opacity"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.5" /></label
+        ><label
+          ><input id="outline" type="checkbox" checked />Show section
+          outline</label
+        >
+      </div>
+      <button id="submit" class="primary">Add vector</button>
+      <button type="button" hidden id="cancel">Cancel</button
+      ><output role="alert" id="error"></output>
+    </form>
+    <details open>
+      <summary id="planesTitle">Planes</summary>
+      <div id="planes"></div>
+    </details>
+    <details open>
+      <summary id="vectorsTitle">Vectors</summary>
+      <div id="vectors"></div>
+    </details>
+    <details open>
+      <summary>Plane intersections</summary>
+      <div id="pairs"></div>
+    </details>
+    <section>
+      <h2>Measure angle</h2>
+      <label
+        >A
+        <select id="a"></select></label
+      ><label
+        >B
+        <select id="b"></select></label
+      ><output id="angle"></output>
+    </section>
+  </aside>
+  <main>
+    <nav id="views" aria-label="Camera direction">View</nav>
+    <nav id="stereoTools" hidden aria-label="Stereogram settings">
+      <select id="side" aria-label="Hemisphere">
+        <option value="1">Upper (+Z)</option>
+        <option value="-1">Lower (−Z)</option></select
+      ><label><input type="checkbox" checked id="grid" />Wulff net</label
+      ><button id="svg">Export SVG</button>
+    </nav>
+    <div id="scene"></div>
+    <svg
+      id="projection"
+      hidden
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="Stereographic projection"
+    ></svg>
+    <footer>Drag to rotate · Right-drag to pan · Scroll to zoom</footer>
+  </main>
+  <!-- bundle -->
+</html>
